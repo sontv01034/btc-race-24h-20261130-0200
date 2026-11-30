@@ -229,7 +229,12 @@ async function main(): Promise<void> {
     let close: bigint | null = null;
     for (const bar of batch.bars ?? []) {
       if (bar.symbol !== SYMBOL) continue;
-      close = asU64(bar.c, 'bar.c');
+      const c = asU64(bar.c, 'bar.c');
+      // A zero close is not a price: skip the bar rather than letting a 0
+      // into the trend window, where it would read as a crash. The dev
+      // window has no zero closes, so this never fires there.
+      if (c === 0n) continue;
+      close = c;
       closes.push(close);
       if (closes.length > LOOKBACK_BARS + 1) closes.shift();
     }
